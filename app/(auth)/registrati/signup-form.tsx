@@ -66,7 +66,7 @@ export function SignupForm() {
     event.preventDefault();
     setFormError(undefined);
     startTransition(async () => {
-      // On success the server redirects to /home.
+      // On success the server redirects to step 3 (/benvenuto).
       const result = (await signup(values)) ?? {};
       setErrors(result.fieldErrors ?? {});
       setUnderage(!!result.underage);
@@ -85,6 +85,9 @@ export function SignupForm() {
         <h1 className="text-3xl font-bold">Controlla la tua email</h1>
         <p className="mt-3">
           Ti abbiamo inviato un link a <strong>{values.email}</strong>. Aprilo per confermare l&apos;account, poi accedi.
+        </p>
+        <p className="mt-3 text-muted-foreground">
+          Se vuoi, dopo l&apos;accesso potrai aggiungere informazioni sulla tua salute dal tuo profilo.
         </p>
         <Button asChild size="lg" className="mt-8 w-full">
           <Link href="/accedi">Vai alla pagina di accesso</Link>
@@ -120,7 +123,7 @@ export function SignupForm() {
 
   return (
     <div>
-      <p className="font-bold text-muted-foreground">Passo {step} di 2</p>
+      <p className="font-bold text-muted-foreground">Passo {step} di 3</p>
       <h1 ref={headingRef} tabIndex={-1} className="mt-1 mb-6 text-3xl font-bold focus:outline-none">
         {step === 1 ? "Parlaci di te" : "Crea il tuo accesso"}
       </h1>

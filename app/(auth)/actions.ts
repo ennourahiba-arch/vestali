@@ -78,8 +78,9 @@ export async function signup(input: unknown): Promise<AuthResult> {
 
   if (!data.session) return { needsConfirmation: true };
 
+  // The account exists now. Step 3 (health, optional) is at /benvenuto.
   revalidatePath("/", "layout");
-  redirect("/home");
+  redirect("/benvenuto");
 }
 
 export async function logout() {

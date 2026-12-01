@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { HealthCard, type HealthView } from "./salute/health-card";
+import { parseStoredEntries } from "./salute/schema";
 import { VolunteerToggle } from "./volunteer-toggle";
 
 export const metadata: Metadata = { title: "Profilo" };
@@ -31,11 +33,19 @@ export default async function ProfiloPage() {
   if (!user) redirect("/accedi");
 
   // The view adds age_group, computed from the birth date. RLS: only your own row is visible.
-  const { data: profile } = await supabase
-    .from("profiles_with_age_group")
-    .select("first_name, last_name, city, is_volunteer, age_group")
-    .eq("id", user.id)
-    .maybeSingle<Profile>();
+  const [{ data: profile }, { data: healthRow }] = await Promise.all([
+    supabase
+      .from("profiles_with_age_group")
+      .select("first_name, last_name, city, is_volunteer, age_group")
+      .eq("id", user.id)
+      .maybeSingle<Profile>(),
+    // Private health information: RLS returns only the user's own row.
+    supabase
+      .from("health_info")
+      .select("consent_at, updated_at, no_relevant_conditions, entries")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+  ]);
 
   if (!profile) {
     return (
@@ -51,6 +61,14 @@ export default async function ProfiloPage() {
   }
 
   const group = AGE_GROUPS[profile.age_group];
+  const health: HealthView = healthRow
+    ? {
+        consentDate: formatDate(healthRow.consent_at),
+        updatedDate: formatDate(healthRow.updated_at),
+        noRelevantConditions: healthRow.no_relevant_conditions,
+        entries: parseStoredEntries(healthRow.entries),
+      }
+    : null;
 
   return (
     <>
@@ -83,7 +101,13 @@ export default async function ProfiloPage() {
         <Card title="Volontariato">
           <VolunteerToggle initial={profile.is_volunteer} />
         </Card>
+
+        <HealthCard health={health} />
       </div>
     </>
   );
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(new Date(value));
 }

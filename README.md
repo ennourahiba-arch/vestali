@@ -1,62 +1,85 @@
-# Insieme (placeholder name)
+# Community health platform
 
-A non-commercial hackathon prototype about self-care and prevention in Italy's aging population. Young members track their habits for prevention and volunteer to help older members, who share their experience and get help staying safe.
+A health-oriented community web app, built in parallel by several developers during the hackathon. Each person owns one section: **home**, **aiuto**, **storie**, **notizie**, **prevenzione**.
 
-Sections: Home, Aiuto e Volontariato, Storie, Notizie Salute, Prevenzione. Phase 1 contains only login, sign-up, navigation, the profile page and empty section pages.
+Before writing code, read **`DESIGN.md`** (how everything looks) and **`AGENTS.md`** (rules for developers and AI assistants).
 
-Stack: Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui, lucide-react, Supabase (Auth + Postgres with Row Level Security), zod.
+## Stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS, shadcn/ui, lucide-react
+- Supabase: authentication (email/password plus magic link or one-time code), Postgres with Row Level Security on every table, EU region
+- react-hook-form + zod (same schemas on client and server)
+- Deployed on Vercel
 
 ## Setup
 
-You need Node.js 20.9 or newer.
+You need Node.js 20 or newer and access to the team's Supabase project (ask the shell owner), or your own Supabase project created in an **EU region**.
 
-1. **Clone and install**
-
+1. **Clone**
    ```bash
-   git clone <repo-url>
-   cd <repo-folder>
+   git clone <repository-url>
+   cd <repository-folder>
+   ```
+2. **Install**
+   ```bash
    npm install
    ```
-
-2. **Prepare Supabase** (once per team; skip if someone already did it)
-   - Create a project, preferably in an EU region.
-   - Open the SQL Editor, paste the contents of `supabase/migrations/20261201120000_profiles.sql` and run it. (With the Supabase CLI you can run `supabase db push` instead.)
-   - In the Authentication settings for the Email provider, turn off **Confirm email**. We only use synthetic accounts with fake addresses, which cannot receive a confirmation link.
-
-3. **Add `.env.local`**
-
+3. **Add your environment file**
    ```bash
    cp .env.example .env.local
    ```
-
-   Fill in the project URL and the publishable key (or the legacy anon key) from the Supabase dashboard. Never use the secret or `service_role` key in this app.
-
+   Open `.env.local` and fill in the values from Supabase (Project Settings, then API). Never commit `.env.local` or paste keys into code, chat or screenshots.
 4. **Run**
-
    ```bash
    npm run dev
    ```
+   Open http://localhost:3000.
 
-   Open http://localhost:3000. Other commands: `npm run build`, `npm run typecheck`.
+### Supabase settings (done once per project, by the shell owner)
 
-## Where things are
+- Authentication, Providers: enable Email (password) and magic link / one-time code.
+- Authentication, URL configuration: set the site URL and add `http://localhost:3000/**` and the Vercel URL to the redirect list.
+- Apply the database schema from `supabase/migrations/` using the Supabase CLI (`npx supabase link`, then `npx supabase db push`). Do not edit the schema in the dashboard.
 
-- `app/(auth)/`: `/accedi` (login), `/registrati` (two-step sign-up) and the auth server actions.
-- `app/(app)/`: pages behind login. One folder per section, plus `/profilo`.
-- `components/shared/`: AppShell, PageHeader, Card, EmptyState. `components/ui/`: shadcn components.
-- `lib/supabase/server.ts`: the Supabase client for server code. `proxy.ts`: session refresh and login redirect.
-- `supabase/migrations/`: database changes.
+### Useful commands
 
-Before contributing, read [AGENTS.md](AGENTS.md) and [DESIGN.md](DESIGN.md).
+```bash
+npm run dev        # start the dev server
+npm run build      # production build (must pass before you open a PR)
+npm run lint       # lint
+npx tsc --noEmit   # type check
+```
 
 ## Hackathon rules
 
-- **Non-commercial:** no ads, sponsors, payments or money-based rewards.
-- **Unbranded:** no company names or logos.
-- **Open source** under a non-commercial license (PolyForm Noncommercial 1.0.0, see [LICENSE](LICENSE)).
-- **Not a medical tool:** no diagnosis, no risk scores, no medication advice. It works alongside doctors and pharmacists, never instead of them.
-- **Synthetic data only:** invented names, addresses and stories. Never real people's data.
+These are the working rules for the event. Edit this list if the organizers set different ones.
 
-## License
+1. **Stay in your lane.** Work only inside your own section folder under `app/(app)/`. The shell, authentication, database schema of existing tables and shared components change only through a reviewed pull request.
+2. **Design is fixed.** Use the tokens and shared components in `DESIGN.md`. No hard-coded colors or sizes, no extra UI libraries.
+3. **Italian UI.** All visible text is in Italian, from `messages/it.json` or your section's own copy file.
+4. **Row Level Security on every table.** A new table is not merged without RLS and policies.
+5. **No real data.** Use invented people, addresses and health details everywhere: seeds, demos, screenshots.
+6. **No secrets in git.** Only `.env.example` is committed.
+7. **Branches and pull requests.** One branch per task named `<section>/<description>`. Nobody pushes to `main`. Open small pull requests and have one other person review before merging.
+8. **Keep `main` working.** `npm run build` must pass before you merge. If you break `main`, fix it first.
+9. **Sync often.** Pull and rebase from `main` at least before each pull request and before merging.
+10. **Safety first.** The app is not a medical or emergency service. It never gives medical advice, and urgent situations point to 112 (see `AGENTS.md`).
+11. **Ask early.** If you need something outside your section, message the owner instead of working around it.
 
-[PolyForm Noncommercial 1.0.0](LICENSE).
+## Project structure
+
+```
+app/(auth)/accedi, registrati     login and sign-up
+app/(app)/                        shared shell + one folder per section
+  home/  aiuto/  storie/  notizie/  prevenzione/
+components/ui/                    shadcn components
+components/shared/                app shell, page header, cards, alert banner, badges, empty states, emergency button
+lib/                              Supabase clients, auth helpers, shared zod schemas and types
+messages/it.json                  shared Italian UI text
+supabase/migrations/              database schema
+```
+
+## Deployment
+
+The `main` branch deploys to Vercel. Add the same variables from `.env.example` in Vercel (Project Settings, Environment Variables). `SUPABASE_SERVICE_ROLE_KEY` must be set as a server-only variable.
